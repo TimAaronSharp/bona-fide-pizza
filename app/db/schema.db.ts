@@ -122,7 +122,12 @@ export const order = pgTable("order", {
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 });
 /*TODO Could probably remove id and make the primary key a composite of orderId + productId. May look into this later. */
-
+/*TODO This comment was given to me when I asked AI a question about my schemas (I copied the whole section so it saw
+comments about removing id and making a composite key - Quick heads-up on your schema TODO: I noticed your comment
+about potentially removing id from cartItem and orderItem in favor of a (cartId, productId) composite primary key. Keep
+the surrogate id! If a customer orders two Large Pepperoni Pizzas with different toppings
+(different customizationSignatures), a (cartId, productId) primary key would block them from adding the second pizza to
+their cart. Your current id setup avoids that trap cleanly.) */
 /*TODO Change "quantity" to "qty" to match elsewhere in the code? */
 export const orderItem = pgTable("order_item", {
   id: serial().primaryKey(),
@@ -163,6 +168,12 @@ export const cart = pgTable("cart", {
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull()
 });
 /*TODO Could probably remove id and make the primary key a composite of cartId + productId. May look into this later. */
+/*TODO This comment was given to me when I asked AI a question about my schemas (I copied the whole section so it saw
+comments about removing id and making a composite key - Quick heads-up on your schema TODO: I noticed your comment
+about potentially removing id from cartItem and orderItem in favor of a (cartId, productId) composite primary key. Keep
+the surrogate id! If a customer orders two Large Pepperoni Pizzas with different toppings
+(different customizationSignatures), a (cartId, productId) primary key would block them from adding the second pizza to
+their cart. Your current id setup avoids that trap cleanly.) */
 /*TODO Change "quantity" to "qty" to match elsewhere in the code? */
 export const cartItem = pgTable("cart_item", {
   id: serial().primaryKey(),

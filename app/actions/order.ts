@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { auth } from "@/app/lib/auth/auth";
-import { DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from "@/app/lib/definitions";
+import { DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemModifierSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from "@/app/lib/definitions";
 import { CartEntries, getCart, queryCartEntries } from "@/app/actions/cart";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db";
@@ -105,21 +105,41 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
       });
       console.log("itemsToInsert is", itemsToInsert);
 
-      const queriedOrderItems: DbOrderItemSchemaType[] = await tx.select().from(schemas.orderItem).where(eq(schemas.orderItem.orderId, orderId));
+      // const queriedOrderItems: DbOrderItemSchemaType[] = await tx.select().from(schemas.orderItem).where(eq(schemas.orderItem.orderId, orderId));
+      for (const item of itemsToInsert) {
+        const [insertedOrderItem] = await tx.insert(schemas.orderItem).values(item).returning({ id: schemas.orderItem.id });
+        const cartItemModifiers = cartEntries.queriedCartItemModifiers.filter((mod) => mod.cartItemId === )
+        console.log("cartItemModifier filters to be", cartItemModifiers);
+      }
 
-      const insertedOrderItemIds = await tx.insert(schemas.orderItem).values(itemsToInsert);
-      // cartEntries.queriedCartItems.forEach((cartItem) => {
 
+      // const insertedOrderItemIds = await tx.insert(schemas.orderItem).values(itemsToInsert).returning({ id: schemas.orderItem.id });
+      // console.log("insertedOrderItemIds returned", insertedOrderItemIds);
+      /*TODO There needs to be a better way to do this than extracting the ids from the objects into an array. Think
+      about how to do this. */
+      // const orderItemIdArray: number[] = [];
+      // insertedOrderItemIds.forEach((itemId) => {
+      //   orderItemIdArray.push(itemId.id);
       // })
-      cartEntries.queriedCartItems.forEach((cartItem) => {
-        const orderItem = tx.select().from(schemas.orderItem).where(and(eq(schemas.orderItem.customizationSignature, cartItem.customizationSignature), eq(schemas.order.id, orderId)));
-        if (!orderItem) {
-          /*TODO Look into appropriately fixing this later. */
-          // const [newOrderItem] = await tx.insert(schemas.orderItem).values({ orderId, productId: cartItem.productId, quantity: cartItem.quantity, unitPrice: cartItem.unitPrice, customizationSignature: cartItem.customizationSignature });
-        }
-      })
+      // createOrderItemModifier(orderItemIdArray, cartItemModifiers, tx);
     }
+
+    // cartEntries.queriedCartItems.forEach((cartItem) => {
+    //   const orderItem = tx.select().from(schemas.orderItem).where(and(eq(schemas.orderItem.customizationSignature, cartItem.customizationSignature), eq(schemas.order.id, orderId)));
+
+    // })
+    // }
   } catch (error) {
-    console.error("Error inserting order items", error);
+    console.error("❌ Could not insert order items", error);
   }
 }
+
+// export async function createOrderItemModifier(orderItemIds: number[], itemModifiers: DbOrderItemModifierSchemaType[], tx: Transaction) {
+//   console.log("Creating order_item_modifier...");
+
+//   try {
+//     const modifiersToInsert = cartEntries?.queriedCartItemModifiers
+//   } catch (error) {
+
+//   }
+// }
