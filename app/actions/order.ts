@@ -2,11 +2,11 @@
 
 import { headers } from "next/headers";
 import { auth } from "@/app/lib/auth/auth";
-import { FormState, IngredientIdAndDensity, UserIdAndSessionId } from "@/app/lib/definitions";
+import { DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from "@/app/lib/definitions";
 import { CartEntries, getCart, queryCartEntries } from "@/app/actions/cart";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 
 async function getUserSession() {
@@ -24,6 +24,7 @@ async function getUserSession() {
 }
 /*NOTE Order table currently does not support guest orders, but leaving sessionId in for when it does. */
 export async function addToOrderAction(prevState: FormState, formData: FormData): Promise<FormState> {
+  console.log("Beginning add to order action...");
   const userSession = await getUserSession();
   // console.log("userSession is", userSession);
   const userIdAndSessionId: UserIdAndSessionId = {
@@ -34,6 +35,9 @@ export async function addToOrderAction(prevState: FormState, formData: FormData)
   // console.log("selectedAddress is", selectedAddress);
 
   const cartEntries = await queryCartEntries();
+  if (!cartEntries) {
+    return { error: "Could not successfully query cart entries.", success: false };
+  }
 
   await createOrder(userIdAndSessionId, cartEntries, formData);
 
@@ -41,27 +45,81 @@ export async function addToOrderAction(prevState: FormState, formData: FormData)
 }
 
 export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEntries: CartEntries, formData: FormData) {
+  console.log("Creating order...");
   const selectedAddress = Number(formData.get("address-selection-group"));
   const cart = await getCart();
-  console.log("cart from createOrder is", cart);
-  try {
-    await db.transaction(async (tx) => {
-      const [order] = await tx.select({ id: schemas.order.id }).from(schemas.order).where(eq(schemas.order.userId, userIdAndSessionId.userId)).limit(1);
-      if (!order) {
-        const [newOrder] = await tx.insert(schemas.order).values({ userId: userIdAndSessionId.userId, addressId: selectedAddress, orderStatus: "In Progress" }).returning({ id: schemas.order.id });
-        /*TODO Look into type narrowing down earlier so you don't need to do a null check here. */
-        if (cartEntries !== null && cartEntries.queriedCartItems.length > 0) {
-          console.log("HI THERE ARE CARTENTRIES!~!!");
-        }
-      }
-    })
-  } catch (error) {
+  // console.log("cart from createOrder is", cart);
 
-  }
   /*TODO Look at narrowing this down earlier. */
   if (cart) {
     if (userIdAndSessionId.userId !== cart.userId) {
       return { error: "User id does not match user id of cart. Cannot place order.", success: false };
     }
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      const [order] = await tx.select({ id: schemas.order.id }).from(schemas.order).where(eq(schemas.order.userId, userIdAndSessionId.userId)).limit(1);
+      console.log("found [order] is", order)
+      if (!order) {
+        const [newOrder] = await tx.insert(schemas.order).values({ userId: userIdAndSessionId.userId, addressId: selectedAddress, orderStatus: "In Progress" }).returning({ id: schemas.order.id });
+        console.log("Created newOrder, id is:", newOrder.id);
+        /*TODO Look into type narrowing down earlier so you don't need to do a null check here. */
+        if (cartEntries !== null && cartEntries.queriedCartItems.length > 0) {
+          createOrderItem(newOrder.id, cartEntries, tx);
+        }
+      }
+      /*TODO Ponder if an else is needed here, for if an order already exists (it shouldn't but just in case). */
+    })
+  } catch (error) {
+    return { error: "Could not place order. Please try again", success: false };
+  }
+
+}
+
+export async function createOrderItem(orderId: number, cartEntries: CartEntries, tx: Transaction) {
+  console.log("Creating order_item...");
+  try {
+    if (cartEntries && cartEntries.queriedCartItems.length > 0) {
+      // const cartItemIds: number[] = [];
+      const cartItems: DbCartItemSchemaType[] = cartEntries.queriedCartItems;
+      const itemsToInsert: DbOrderItemSeedSchemaType[] = [];
+      /*TODO Think about querying the orderItem table to see if an orderItem already exists, and if it does if doing
+      something like merging them together with the cartItems you will be using to create orderItems somehow, or maybe
+      delete the cartItems by using the found orderItem id before they get inserted? Think about how it might happen
+      that an orderItem might already exist. It might not generally happen organically, but could still require a
+      safeguard in the event of unforeseen consequences.*/
+
+      // cartEntries.queriedCartItems.forEach((cartItem) => {
+      //   cartItemIds.push(cartItem.id);
+      // });
+      console.log("cartEntries.queriedCartItems is", cartEntries.queriedCartItems);
+      cartItems.forEach((item) => {
+        itemsToInsert.push({
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          customizationSignature: item.customizationSignature,
+          orderId
+        })
+      });
+      console.log("itemsToInsert is", itemsToInsert);
+
+      const queriedOrderItems: DbOrderItemSchemaType[] = await tx.select().from(schemas.orderItem).where(eq(schemas.orderItem.orderId, orderId));
+
+      const insertedOrderItemIds = await tx.insert(schemas.orderItem).values(itemsToInsert);
+      // cartEntries.queriedCartItems.forEach((cartItem) => {
+
+      // })
+      cartEntries.queriedCartItems.forEach((cartItem) => {
+        const orderItem = tx.select().from(schemas.orderItem).where(and(eq(schemas.orderItem.customizationSignature, cartItem.customizationSignature), eq(schemas.order.id, orderId)));
+        if (!orderItem) {
+          /*TODO Look into appropriately fixing this later. */
+          // const [newOrderItem] = await tx.insert(schemas.orderItem).values({ orderId, productId: cartItem.productId, quantity: cartItem.quantity, unitPrice: cartItem.unitPrice, customizationSignature: cartItem.customizationSignature });
+        }
+      })
+    }
+  } catch (error) {
+    console.error("Error inserting order items", error);
   }
 }

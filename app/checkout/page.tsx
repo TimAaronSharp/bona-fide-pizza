@@ -33,7 +33,7 @@ export default async function CheckoutPage() {
         state: schemas.address.state,
         zipCode: schemas.address.zipCode
       }).from(schemas.address).where(and(eq(schemas.address.userId, userId), eq(schemas.address.isActive, true)));
-    console.log("queriedAddresses is ", queriedAddresses);
+    // console.log("queriedAddresses is ", queriedAddresses);
     return queriedAddresses;
   }
 

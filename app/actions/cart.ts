@@ -96,7 +96,7 @@ const createCart = async (userIdAndSessionId: UserIdAndSessionId, qty: number, p
         }
       }
       else {
-        console.log("Found cart is", cart);
+        console.log("Found cart in createCart() is", cart);
         if (modifiers) {
           getOrCreateCartItem(cart.id, qty, productId, customizationSignature, tx, modifiers);
         }
@@ -145,8 +145,11 @@ const createOrUpdateCartItemModifier = async (cartItemId: number, tx: Transactio
     modifiers.forEach((mod) => {
       modifierIds.push(mod.id);
     });
-
-    const ingredients = await tx.select().from(schemas.ingredient).where((inArray(schemas.ingredient.id, modifierIds)));
+    /*TODO Look at this. It was previously
+    `const ingredients = await tx.select().from(schemas.ingredient).where((inArray(schemas.ingredient.id, modifierIds)));`
+    I believe it was still working, but now I'm unsure. I'm removing what seems to be an extra () around `inArray()` and
+    will test/look into this later.*/
+    const ingredients = await tx.select().from(schemas.ingredient).where(inArray(schemas.ingredient.id, modifierIds));
 
     const ingredientMap = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient.price]));
 
