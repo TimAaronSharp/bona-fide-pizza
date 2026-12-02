@@ -43,6 +43,7 @@ export default async function CheckoutPage() {
   const cartEntries = await queryCartEntries();
   const userAddresses = await getUserAddresses(userSession.user.id);
 
+  // console.log("cartEntries.queriedCartItems is", cartEntries?.queriedCartItems);
   return (
     <>
       <CheckoutForm addresses={userAddresses} />

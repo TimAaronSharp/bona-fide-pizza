@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { auth } from "@/app/lib/auth/auth";
-import { DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemModifierSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from "@/app/lib/definitions";
+import { DbCartItemModifierSchemaType, DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemModifierSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from "@/app/lib/definitions";
 import { CartEntries, getCart, queryCartEntries } from "@/app/actions/cart";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db";
@@ -60,7 +60,7 @@ export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEn
   try {
     await db.transaction(async (tx) => {
       const [order] = await tx.select({ id: schemas.order.id }).from(schemas.order).where(eq(schemas.order.userId, userIdAndSessionId.userId)).limit(1);
-      console.log("found [order] is", order)
+      // console.log("found [order] is", order)
       if (!order) {
         const [newOrder] = await tx.insert(schemas.order).values({ userId: userIdAndSessionId.userId, addressId: selectedAddress, orderStatus: "In Progress" }).returning({ id: schemas.order.id });
         console.log("Created newOrder, id is:", newOrder.id);
@@ -83,7 +83,8 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
     if (cartEntries && cartEntries.queriedCartItems.length > 0) {
       // const cartItemIds: number[] = [];
       const cartItems: DbCartItemSchemaType[] = cartEntries.queriedCartItems;
-      const itemsToInsert: DbOrderItemSeedSchemaType[] = [];
+      const cartItemModifiers: DbCartItemModifierSchemaType[] = cartEntries.queriedCartItemModifiers;
+      // const itemsToInsert: DbOrderItemSeedSchemaType[] = [];
       /*TODO Think about querying the orderItem table to see if an orderItem already exists, and if it does if doing
       something like merging them together with the cartItems you will be using to create orderItems somehow, or maybe
       delete the cartItems by using the found orderItem id before they get inserted? Think about how it might happen
@@ -93,23 +94,52 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
       // cartEntries.queriedCartItems.forEach((cartItem) => {
       //   cartItemIds.push(cartItem.id);
       // });
-      console.log("cartEntries.queriedCartItems is", cartEntries.queriedCartItems);
-      cartItems.forEach((item) => {
-        itemsToInsert.push({
-          productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          customizationSignature: item.customizationSignature,
-          orderId
-        })
-      });
-      console.log("itemsToInsert is", itemsToInsert);
+      // console.log("cartEntries.queriedCartItems is", cartEntries.queriedCartItems);
+      // cartItems.forEach((item) => {
+      //   itemsToInsert.push({
+      //     productId: item.productId,
+      //     quantity: item.quantity,
+      //     unitPrice: item.unitPrice,
+      //     customizationSignature: item.customizationSignature,
+      //     orderId
+      //   })
+      // });
+      // console.log("itemsToInsert is", itemsToInsert);
 
       // const queriedOrderItems: DbOrderItemSchemaType[] = await tx.select().from(schemas.orderItem).where(eq(schemas.orderItem.orderId, orderId));
-      for (const item of itemsToInsert) {
-        const [insertedOrderItem] = await tx.insert(schemas.orderItem).values(item).returning({ id: schemas.orderItem.id });
-        const cartItemModifiers = cartEntries.queriedCartItemModifiers.filter((mod) => mod.cartItemId === )
-        console.log("cartItemModifier filters to be", cartItemModifiers);
+
+      /*NOTE Will sequentially insert orderItems individually, then find the appropriate cartItemModifiers based on the cartItem.id,
+      create new DbOrderItemModifierSchemaType objects, and pass them down to "createOrderItemModifier()" for bulk insertion. I plan
+      on refactoring later so that "createOrderItem()" can go back to bulk inserts. */
+      for (const item of cartItems) {
+        const [insertedOrderItem] = await tx
+          .insert(schemas.orderItem)
+          .values({
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            customizationSignature: item.customizationSignature,
+            orderId
+          })
+          .returning({ id: schemas.orderItem.id });
+        const matchingModifiers = cartItemModifiers.filter((mod) => mod.cartItemId === item.id)
+        const orderItemModifiersToInsert: DbOrderItemModifierSchemaType[] = [];
+
+        if (matchingModifiers.length > 0) {
+          matchingModifiers.forEach((mod) => {
+            orderItemModifiersToInsert.push({
+              ingredientId: mod.ingredientId,
+              modifierType: mod.modifierType,
+              modifierPrice: mod.modifierPrice,
+              orderItemId: insertedOrderItem.id
+            })
+          });
+          createOrderItemModifier(orderItemModifiersToInsert, tx);
+        }
+        // console.log("cartItemModifiers filters to be", matchingModifiers);
+        // console.log("orderItemModifiersToInsert becomes", orderItemModifiersToInsert);
+
+        // const orderItemModifierToInsert = c
       }
 
 
@@ -134,12 +164,12 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
   }
 }
 
-// export async function createOrderItemModifier(orderItemIds: number[], itemModifiers: DbOrderItemModifierSchemaType[], tx: Transaction) {
-//   console.log("Creating order_item_modifier...");
+export async function createOrderItemModifier(orderItemModifiers: DbOrderItemModifierSchemaType[], tx: Transaction) {
+  console.log("Creating order_item_modifier...");
 
-//   try {
-//     const modifiersToInsert = cartEntries?.queriedCartItemModifiers
-//   } catch (error) {
-
-//   }
-// }
+  try {
+    const insertedOrderItemModifiers = await tx.insert(schemas.orderItemModifier).values(orderItemModifiers);
+  } catch (error) {
+    console.error("❌ Could not insert order item modifiers", error);
+  }
+}
