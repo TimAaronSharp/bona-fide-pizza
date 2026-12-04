@@ -31,7 +31,7 @@ const seedImages = async () => {
       const productImageIds: DbIntIdSeedSchemaType[] = await seededImages.slice(9, 48);
       const ingredientImageIds: DbIntIdSeedSchemaType[] = await seededImages.slice(48);
 
-      // TODO Temporary in case I need to check which ids are in different indexes for later seeding.
+      // TODO PR3 Temporary in case I need to check which ids are in different indexes for later seeding.
       // console.log("menuCategoryImageIds is", menuCategoryImageIds);
       // console.log("productImageIds is", productImageIds);
       // console.log("ingredientImageIds is", ingredientImageIds);
@@ -142,19 +142,19 @@ const seedAddress = async (tx: Transaction) => {
 const seedOrder = async (tx: Transaction, addressAndUserIds: DbAddressAndUserIdSeedSchemaType[]) => {
   console.log("Seeding database order table...");
   try {
-    /*TODO I don't believe this will work if a user has created more than one address, because that userId will be
+    /*TODO PR3 I don't believe this will work if a user has created more than one address, because that userId will be
     matched more than once. This works for now with how many addresses I have but test/look into this later. */
-    // TODO Temp log in case I need to check these again soon
+    // TODO PR3 Temp log in case I need to check these again soon
     // console.log("seeds.orderDbSeedItems starts as", seeds.orderDbSeedItems);
     addressAndUserIds.forEach((ids) => {
       seeds.orderDbSeedItems.forEach((seed, j) => {
         if (j % 2 === 0) {
           seed.userId = addressAndUserIds[0].userId;
-          // TODO Temp log in case I need to check these again soon
+          // TODO PR3 Temp log in case I need to check these again soon
           // console.log(`seeds.orderDbSeedItems[${j}] (seed) is now`, seed);
         } else {
           seed.userId = addressAndUserIds[1].userId;
-          // TODO Temp log in case I need to check these again soon
+          // TODO PR3 Temp log in case I need to check these again soon
           // console.log(`seeds.orderDbSeedItems[${j}] (seed) is now`, seed);
         }
 
@@ -164,7 +164,7 @@ const seedOrder = async (tx: Transaction, addressAndUserIds: DbAddressAndUserIdS
         }
       });
     });
-    // TODO Temp log in case I need to check these again soon
+    // TODO PR3 Temp log in case I need to check these again soon
     // console.log("seeds.orderDbSeedItems ends as", seeds.orderDbSeedItems);
 
     await tx.insert(schemas.order).values(seeds.orderDbSeedItems).returning({ id: schemas.order.id });
@@ -193,7 +193,7 @@ const seedOrderItem = async (tx: Transaction) => {
 seedImages();
 // seedWrapper(seeds.imageDbSeedItems);
 
-/* TODO Refactor with a "seedWrapper()" that is basically just the try/catch/finally that contains all seed functions.
+/* TODO PR3 Refactor with a "seedWrapper()" that is basically just the try/catch/finally that contains all seed functions.
         Create a reusable seed function that takes in relevant arguments to seed to correct db tables.
 
         ***Started creating seedWrapper() but decided to hold off for now. Right now the time

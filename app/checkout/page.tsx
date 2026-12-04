@@ -37,8 +37,9 @@ export default async function CheckoutPage() {
     return queriedAddresses;
   }
 
-  /*TODO Maybe refactor so that you are only getting the cart/cartItem/product data for this page. You don't NEED to have
-  the modifiers if you are going to be following the template you've selected, unless you decide you would like them. */
+  /*TODO PR2? Maybe refactor so that you are only getting the cart/cartItem/product data for this page. You don't NEED
+  to have the modifiers if you are going to be following the template you've selected, unless you decide you would like
+  them. */
   const userSession = await getUserSession();
   const cartEntries = await queryCartEntries();
   const userAddresses = await getUserAddresses(userSession.user.id);

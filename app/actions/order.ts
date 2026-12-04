@@ -50,7 +50,7 @@ export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEn
   const cart = await getCart();
   // console.log("cart from createOrder is", cart);
 
-  /*TODO Look at narrowing this down earlier. */
+  /*TODO PR3 Look at narrowing this down earlier. */
   if (cart) {
     if (userIdAndSessionId.userId !== cart.userId) {
       return { error: "User id does not match user id of cart. Cannot place order.", success: false };
@@ -64,12 +64,12 @@ export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEn
       if (!order) {
         const [newOrder] = await tx.insert(schemas.order).values({ userId: userIdAndSessionId.userId, addressId: selectedAddress, orderStatus: "In Progress" }).returning({ id: schemas.order.id });
         console.log("Created newOrder, id is:", newOrder.id);
-        /*TODO Look into type narrowing down earlier so you don't need to do a null check here. */
+        /*TODO PR3 Look into type narrowing down earlier so you don't need to do a null check here. */
         if (cartEntries !== null && cartEntries.queriedCartItems.length > 0) {
           createOrderItem(newOrder.id, cartEntries, tx);
         }
       }
-      /*TODO Ponder if an else is needed here, for if an order already exists (it shouldn't but just in case). */
+      /*TODO PR2 Ponder if an else is needed here, for if an order already exists (it shouldn't but just in case). */
     })
   } catch (error) {
     return { error: "Could not place order. Please try again", success: false };
@@ -85,7 +85,7 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
       const cartItems: DbCartItemSchemaType[] = cartEntries.queriedCartItems;
       const cartItemModifiers: DbCartItemModifierSchemaType[] = cartEntries.queriedCartItemModifiers;
       // const itemsToInsert: DbOrderItemSeedSchemaType[] = [];
-      /*TODO Think about querying the orderItem table to see if an orderItem already exists, and if it does if doing
+      /*TODO PR2 Think about querying the orderItem table to see if an orderItem already exists, and if it does if doing
       something like merging them together with the cartItems you will be using to create orderItems somehow, or maybe
       delete the cartItems by using the found orderItem id before they get inserted? Think about how it might happen
       that an orderItem might already exist. It might not generally happen organically, but could still require a
@@ -145,7 +145,7 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
 
       // const insertedOrderItemIds = await tx.insert(schemas.orderItem).values(itemsToInsert).returning({ id: schemas.orderItem.id });
       // console.log("insertedOrderItemIds returned", insertedOrderItemIds);
-      /*TODO There needs to be a better way to do this than extracting the ids from the objects into an array. Think
+      /*TODO PR3 There needs to be a better way to do this than extracting the ids from the objects into an array. Think
       about how to do this. */
       // const orderItemIdArray: number[] = [];
       // insertedOrderItemIds.forEach((itemId) => {

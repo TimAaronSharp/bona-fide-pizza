@@ -1,4 +1,4 @@
-/*TODO This file is out-dated and not usable in its current form. I may end up refactoring it later, so I am
+/*TODO PR3 This file is out-dated and not usable in its current form. I may end up refactoring it later, so I am
 just commenting it out for now. */
 
 // "use client";
@@ -51,18 +51,18 @@ just commenting it out for now. */
 //   const handleImgAlt = (e: ChangeEvent<HTMLInputElement>) => {
 //     setImgAlt(e.target.value);
 //   };
-//   /*TODO I believe this is because ChangeEvent always returns a string. Coerce to a number or do something else. */
+//   /*TODO PR2 I believe this is because ChangeEvent always returns a string. Coerce to a number or do something else. */
 //   const handleImgWidth = (e: ChangeEvent<HTMLInputElement>) => {
 //     setImgWidth(e.target.value);
 //   };
-//   /*TODO I believe this is because ChangeEvent always returns a string. Coerce to a number or do something else. */
+//   /*TODO PR2 I believe this is because ChangeEvent always returns a string. Coerce to a number or do something else. */
 //   const handleImgHeight = (e: ChangeEvent<HTMLInputElement>) => {
 //     setImgHeight(e.target.value);
 //   };
 
 
 
-//   /*TODO I believe this is because ChangeEvent always returns a string. Coerce to a number or do something else. */
+//   /*TODO PR2 I believe this is because ChangeEvent always returns a string. Coerce to a number or do something else. */
 //   function handleAdd() {
 //     addProduct(name, description, category, paramName, href, imgSrc, imgAlt, imgWidth, imgHeight);
 //     setName("");

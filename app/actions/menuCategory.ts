@@ -17,7 +17,7 @@ export const editMenuCategory = async (id: number, name: string, href: string, i
     throw new Error("Unauthorized: You must be logged in to edit a menu category.");
   }
 
-  // TODO create permissions for menuCategories.
+  // TODO PR2 create permissions for menuCategories.
 
   // const hasPermission = await auth.api.userHasPermission({
   //   body: {

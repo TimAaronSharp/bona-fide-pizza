@@ -9,11 +9,11 @@ import { CustomizedProductStateType, Product, ProductAndImageQueryPropSchemaType
 import { generateDefaultToppings } from "@/app/lib/utility";
 // import type { Transaction } from "@/app/lib/definitions";
 
-/* TODO Think about how to dynamically populate metadata info (title) based on the dynamic route (params is received
+/* TODO PR3 Think about how to dynamically populate metadata info (title) based on the dynamic route (params is received
 inside the function so that is not accessible outside).*/
 
 
-// TODO Look into refactoring all "getXData()" functions into a transaction.
+// TODO PR1 Look into refactoring all "getXData()" functions into a transaction.
 
 // async function getData(product: string) {
 //   console.log("Getting data for ProductPage...")
@@ -151,7 +151,8 @@ export default async function ProductPage({ params }: { params: { product: strin
   const { product } = await params;
   // const schemaKey = category as keyof typeof schemas;
 
-  // TODO Figure out how to use the "getColumns()" to destruct "isActive" etc. in "getProductData()" query (unsure w/ 2 tables).
+  /* TODO PR3 Figure out how to use the "getColumns()" to destruct "isActive" etc. in "getProductData()" query (unsure w/ 2 tables).
+  (This is an old comment, but I think I already did this? Not sure if I forgot to delete this or if I meant something else?*/
   const [item] = await getProductData(product);
   const ingredients = await getIngredientData();
   const productIngredients = await getProductIngredientData(product, item.product.id);
@@ -161,16 +162,15 @@ export default async function ProductPage({ params }: { params: { product: strin
 
   // console.log("productIngredients returns:", productIngredients);
   // console.log("item is", item);
-  /* TODO Look into intermittent error - TypeError: Cannot destructure property 'image' of 'item' as it is undefined.
+  /* TODO PR2 Look into intermittent error - TypeError: Cannot destructure property 'image' of 'item' as it is undefined.
   at ProductPage (app\menu\[category]\[product]/page.tsx:45:11) */
   const { image } = item;
   const { id, isActive, createdAt, updatedAt, creatorId, updaterId, deletedAt, ...imageData } = image;
   // console.log("item is ", item);
   // const item = generateProduct(dbItem[0]);
 
-  // TODO Add notFound() logic here.
+  // TODO PR2 Add notFound() logic here.
 
-  // TODO Type errors below are from new properties being added to db schemas. Will fix typing later.
   return (
     <main>
       <section>

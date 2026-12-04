@@ -105,12 +105,12 @@ export function Customizer({ ingredients, initialState }: { ingredients: Ingredi
         density: validatedDensity.data
       };
     } else {
-      // TODO Decide how you want to handle zod schema parsing errors.
+      // TODO PR1 Decide how you want to handle zod schema parsing errors.
       throw new Error("ERROR N00B!!!");
     }
   }
 
-  /*TODO I want to limit orders to certain amounts to try and simulate real business conditions where if you have a
+  /*TODO PR2 I want to limit orders to certain amounts to try and simulate real business conditions where if you have a
   large order that you need to contact the store directly to arrange it (not sure how common that is but it feels
   like it is something that would be a reasonable business policy). Will need to figure out how to do it beyond
   10 of an individual item, but don't want to have people have to "contact to store" if they are ordering 12 ranch
@@ -150,7 +150,7 @@ export function Customizer({ ingredients, initialState }: { ingredients: Ingredi
   }
 
   function handleMozzarellaSelection(id: number, densityString: string) {
-    /*TODO Figure some way to validate that the id of the mozzarella is a valid id of the mozzarella category. */
+    /*TODO PR3 Figure some way to validate that the id of the mozzarella is a valid id of the mozzarella category. */
     const { density } = handleDensityValidation(densityString);
 
     setSelectedIngredients((prevState) => {
@@ -190,9 +190,9 @@ export function Customizer({ ingredients, initialState }: { ingredients: Ingredi
       handleToppingsDensitySelection(id, densityString);
     }
   }
-  /*TODO Think about whether or not to try and make this work for mozzarella/sauce selections as well. Currently their
-  densities are handled inside their own handle functions because their shape is different, but it might be feasible
-  to get this to work for all, but that will be a much later TODO. */
+  /*TODO PR3 Think about whether or not to try and make this work for mozzarella/sauce selections as well. Currently
+  their densities are handled inside their own handle functions because their shape is different, but it might be
+  feasible to get this to work for all, but that will be a much later ticket to tackle. */
   function handleToppingsDensitySelection(id: string, densityString: string) {
     const { density } = handleDensityValidation(densityString);
 
@@ -273,8 +273,8 @@ export function Customizer({ ingredients, initialState }: { ingredients: Ingredi
   "selectedIngredients" React state into an array of objects to be inserted into the "cart_item_modifier" table. If no
   customizations were made then it is not invoked. */
 
-  /*TODO Shouldn't need the length check in here since it is checked before the function is ran, but will leave in for
-  now just in case, and will deal with it later. */
+  /*TODO PR3 Shouldn't need the length check in here since it is checked before the function is ran, but will leave in
+  for now just in case, and will deal with it later. */
   function dataTransformation(data: Record<string, CustomerValue>) {
     if (Object.keys(data).length > 0) {
       const modifierRows: IngredientIdAndDensity[] = [];
@@ -388,7 +388,7 @@ function CrustList({ ingredients, selectedIngredients, onCrustSelection }: { ing
                   id={crust.name + "-id"}
                   name="crust-selection-radio-group"
                   checked={selectedIngredients["crust"] === crust.id}
-                  /*TODO Tease out how to test this as a malicious user in the dev tools console (if they wanted to
+                  /*TODO PR3 Tease out how to test this as a malicious user in the dev tools console (if they wanted to
                   change the crust id in the state manually, not going through the ui). */
                   onChange={(e) => { onCrustSelection(crust.id) }}
                 ></input>

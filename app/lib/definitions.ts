@@ -1,7 +1,7 @@
 import z from "zod";
 import { db } from "@/app/db/drizzle";
 
-/*TODO Reorganize schemas and types (likely schema followed by type. I thought having schemas grouped together and
+/*TODO PR3 Reorganize schemas and types (likely schema followed by type. I thought having schemas grouped together and
 types grouped together made sense but there are so many now it is a hassle to keep things straight). */
 
 // export const DbProductSchema = z.object({
@@ -27,8 +27,8 @@ types grouped together made sense but there are so many now it is a hassle to ke
 
 // #region -- DbImageSchemas
 
-// TODO MAKE ALL SCHEMAS MATCH UP WITH THE UPDATED DRIZZLE SCHEMAS (isActive, deletedAt, etc.).
-/* TODO See if there is a way to create a "CommonOmit" schema that you can use in place of writing the full omit 
+// TODO PR1 MAKE ALL SCHEMAS MATCH UP WITH THE UPDATED DRIZZLE SCHEMAS (isActive, deletedAt, etc.).
+/* TODO PR3 See if there is a way to create a "CommonOmit" schema that you can use in place of writing the full omit 
 for every seedSchema.*/
 
 export const ProductCategoryEnum = z.enum([
@@ -164,7 +164,9 @@ export const DbIngredientSeedSchema = DbIngredientSchema.omit({
 
 // #region -- DbProductIngredientSchemas
 
-// TODO Should you actually need/want "isActive/deletedAt" for this? 
+/* TODO PR1 Should you actually need/want "isActive/deletedAt" for this? (After think about it, I believe yes, because
+in the event that a topping would no longer be offered (maybe a temp promotional topping, or simply a discontinued
+topping) you would still want to have them for records (like a user looking up their order history).*/
 export const DbProductIngredientSchema = z.object({
   productId: z.number(),
   ingredientId: z.number(),
@@ -200,7 +202,7 @@ export const DbUserSchema = z.object({
   lastName: z.string()
 });
 
-// TODO Make UserSeedSchema.
+// TODO PR3 Make UserSeedSchema.
 
 // #endregion
 
@@ -276,7 +278,7 @@ export const DbCartSchema = z.object({
   updatedAt: z.date()
 });
 
-// TODO Should I make a DbCartSeedSchema?
+// TODO PR3 Should I make a DbCartSeedSchema?
 
 // #endregion
 
@@ -297,8 +299,8 @@ export const DbCartItemModifierSchema = DbBaseItemModifierSchema.extend({
 // #endregion
 
 // #region -- DbAddressSchemas
-/* TODO Think about if you want to be able to update address. If you do then records could be compromised.
-Fix this soon.*/
+/*NOTE Addresses themselves should not actually be updatable. If they are updated that means their "isActive" will be
+set to "false" and a new address will be created. "updatedAt" will be updated when this happens, though. */
 export const DbAddressSchema = z.object({
   id: z.number(),
   line1: z.string(),
@@ -322,7 +324,7 @@ export const DbAddressSeedSchema = DbAddressSchema.omit({
 });
 
 // #endregion
-/*TODO Decide if you still want this as a type of just extract the .id from the returned
+/*TODO PR3 Decide if you still want this as a type of just extract the .id from the returned
 object. ie) const imageId = seededImages.id (Would be more complex than this since you're
 dealing with an array of ids, and it may be more work to refactor this than to keep as is,
 so it may not really be worth it to change). */
@@ -386,7 +388,7 @@ export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // #region zod server schemas
 
-/*TODO Go through and change all userId and sessionId properties to these schemas where appropriate during refactor. */
+/*TODO PR1 Go through and change all userId and sessionId properties to these schemas where appropriate during refactor. */
 // const betterAuthIdRegex = /^[a-zA-Z0-9]{32}$/;
 
 // export const UserIdSchema = z.string().trim().regex(betterAuthIdRegex, "Invalid ID format").brand<"UserId">();
@@ -436,7 +438,7 @@ export const ProductIngredientSchema = DbProductIngredientSeedSchema.omit({
   creatorId: true
 });
 
-/* TODO Look at removing the newly added "creatorId/updaterId" for these. Those won't be needed when queried from the db. */
+/* TODO PR2 Look at removing the newly added "creatorId/updaterId" for these. Those won't be needed when queried from the db. */
 export const MenuCategoryAndImagePropSchema = z.object({
   image: DbImageSchema,
   menu_category: DbMenuCategorySchema
@@ -577,7 +579,7 @@ export type FormState = {
   error?: string | null,
   success?: boolean
 }
-/*TODO Look into this later. */
+
 // export const CheckoutFormDataSchema = z.object({
   
 // })

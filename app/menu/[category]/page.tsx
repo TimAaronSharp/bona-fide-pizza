@@ -7,7 +7,7 @@ import { eq, like } from 'drizzle-orm';
 import { EditMenuCategory } from '@/app/ui/components/editMenuCategory';
 import { ProductCategoryEnumType } from '@/app/lib/definitions';
 
-/* TODO Think about how to dynamically populate metadata info (title) based on the dynamic route (params is received
+/* TODO PR3 Think about how to dynamically populate metadata info (title) based on the dynamic route (params is received
 inside the function so that is not accessible outside).*/
 
 async function getMenuCategoryProductData(category: ProductCategoryEnumType) {
@@ -32,9 +32,8 @@ export default async function MenuCategoryPage({ params }: { params: { category:
   // console.log("category is", category);
   // console.log("items is ", items);
 
-  // TODO Add notFound() logic here.
+  // TODO PR2 Add notFound() logic here.
 
-  // TODO Type errors below are from new properties being added to db schemas. Will fix typing later.
   return (
     <main>
       <section className="flex justify-center menu-page">

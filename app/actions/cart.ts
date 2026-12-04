@@ -31,7 +31,7 @@ export const getUserSession = async () => {
   return session;
 }
 
-/*TODO Think about renaming/relocating this function based on its purpose (there are others with this same name
+/*TODO PR3 Think about renaming/relocating this function based on its purpose (there are others with this same name
 elsewhere. Think about whether they can/should be merged into one or if they should remain separate). */
 export async function getUserSessionForCart() {
   const session = await auth.api.getSession({
@@ -80,7 +80,6 @@ will be tracked by a session id that will be generated (in which case, I may nee
 function to get that generated sessionId (uuid)) (may need to rethink this, because betterAuth session ids are 32-char
 strings, not uuids (36-char strings). Maybe generate a uuid and remove the -'s to make it a 32-char string? Investigate.
 */
-/*TODO Likely change name to simply "createCart()". */
 const createCart = async (userIdAndSessionId: UserIdAndSessionId, qty: number, productId: number, customizationSignature: string, modifiers?: IngredientIdAndDensity[]) => {
   console.log("creating cart...");
   try {
@@ -109,7 +108,7 @@ const createCart = async (userIdAndSessionId: UserIdAndSessionId, qty: number, p
     console.error("❌ Could not get or create cart:", error);
   }
 }
-/*TODO Look into making the combination of cartId and customizationSignature unique on cart_item table, but to have
+/*TODO PR3 Look into making the combination of cartId and customizationSignature unique on cart_item table, but to have
 added data integrity. */
 const getOrCreateCartItem = async (cartId: number, qty: number, productId: number, customizationSignature: string, tx: Transaction, modifiers?: IngredientIdAndDensity[]) => {
   console.log("Getting or creating cart_item...");
@@ -124,7 +123,7 @@ const getOrCreateCartItem = async (cartId: number, qty: number, productId: numbe
       }
     }
     else {
-      /*TODO Extract this to its own function like "updateQty()"? */
+      /*TODO PR3 Extract this to its own function like "updateQty()"? */
       const currentQty = cartItem.quantity;
       // const [currentQty] = await tx.select({ quantity: schemas.cartItem.quantity }).from(schemas.cartItem).where(and(eq(schemas.cartItem.customizationSignature, customizationSignature), eq(schemas.cartItem.cartId, cartId))).limit(1);
       const newQty = (currentQty + qty);
@@ -145,7 +144,7 @@ const createOrUpdateCartItemModifier = async (cartItemId: number, tx: Transactio
     modifiers.forEach((mod) => {
       modifierIds.push(mod.id);
     });
-    /*TODO Look at this. It was previously
+    /*TODO PR2 Look at this. It was previously
     `const ingredients = await tx.select().from(schemas.ingredient).where((inArray(schemas.ingredient.id, modifierIds)));`
     I believe it was still working, but now I'm unsure. I'm removing what seems to be an extra () around `inArray()` and
     will test/look into this later.*/
@@ -156,7 +155,7 @@ const createOrUpdateCartItemModifier = async (cartItemId: number, tx: Transactio
     const cartItemModifiers = modifiers.map((mod) => {
       const basePrice = ingredientMap.get(mod.id);
       let ingredientPrice = 0;
-      /*TODO Decide if you want this to throw an error or just = 0 if undefined. */
+      /*TODO PR2 Decide if you want this to throw an error or just = 0 if undefined. */
       if (basePrice === undefined) {
         throw new Error(`Ingredient with id: ${mod.id} not found.`);
       }
@@ -199,8 +198,8 @@ export const getCart = async () => {
   }
 }
 
-/*TODO Look at the changes you made to this. */
-/*TODO Think about extracting the "getUserSessionForCart()" functionality and passing in the result into
+/*TODO PR3 Look at the changes you made to this. */
+/*TODO PR3 Think about extracting the "getUserSessionForCart()" functionality and passing in the result into
 "queryCartEntries()". This would cut down on potential queries to the user/session db tables (like in
 "addToCartAction()" I'm already querying the user/session. I could just do that once there, and pass it to this
 function). */

@@ -32,9 +32,6 @@ const addressDbSeedItems: DbAddressSeedSchemaType[] = [];
 const orderDbSeedItems: DbOrderSeedSchemaType[] = [];
 const orderItemDbSeedItems: DbOrderItemSeedSchemaType[] = [];
 
-/*TODO Look into whether or not I actually need to create placeholder ids for dbSeedItems. I felt I did originally
-to use with my zod schemas, but I have created the schema/type with the id omitted anyway, so I don't believe
-I need the id for generation.  */
 function generateProductDbSeedItem(name: string, description: string, category: ProductCategoryEnumType, href: string, paramName: string, price: number): DbProductSeedSchemaType {
   return {
     name,
@@ -515,7 +512,7 @@ orderDbSeedItems.push(generateOrderDbSeedItem('complete'));
 
 // #region OrderItems for order_item table
 
-/* TODO Look into making order/product ids assigned from the returned objects after order/product seeding. 
+/* TODO PR2 Look into making order/product ids assigned from the returned objects after order/product seeding. 
 Perhaps running "seedOrder()" from inside "seedProduct()", and then "seedOrderItem()" after "seedOrder()"
 and passing both ids to "seedOrderItem()"? Might not be worth the effort, but at least look into it.*/
 

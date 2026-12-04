@@ -13,7 +13,7 @@ export const getProducts = async () => {
   return data;
 };
 
-/* TODO If I create "getHeaders() and invoke it in other functions it says "Property 'user' does not exist on
+/* TODO PR3 If I create "getHeaders() and invoke it in other functions it says "Property 'user' does not exist on
 type 'Promise<void>'. If I simply write the function logic inside the other functions it does not give that error. It's
 not important for the functionality of this project, but look into why that is later. I would like to have the logic in
 a utility if possible so the other functions are cleaner, unless there is a reason not to. */
@@ -83,7 +83,7 @@ export const editProduct = async (id: number, name: string, description: string,
     throw new Error("Unauthorized: You must be logged in to edit a product.");
   }
 
-  // TODO Make sure permissions are fleshed out.
+  // TODO PR2 Make sure permissions are fleshed out.
   const hasPermission = await auth.api.userHasPermission({
     body: {
       userId: session.user.id,

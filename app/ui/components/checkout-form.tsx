@@ -20,7 +20,7 @@ export function CheckoutForm({ addresses }: { addresses: AddressLocal[] }) {
     <>
       <form action={formAction}>
         <AddressSelector addresses={addresses} />
-        {/*TODO Create/add credit card selector component. */}
+        {/*TODO PR1 Create/add credit card selector component. */}
         <button type="submit">Place Order</button>
       </form>
     </>

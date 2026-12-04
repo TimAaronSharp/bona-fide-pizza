@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { randomUUID } from "crypto";
 import { auth } from "./auth/auth";
 
-/*TODO Will likely refactor this to be used in multiple areas. */
+/*TODO PR3 Will likely refactor this to be used in multiple areas. */
 export const getUserSession = async () => {
   const session = await auth.api.getSession({
     headers: await headers()
