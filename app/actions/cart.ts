@@ -117,17 +117,17 @@ const getOrCreateCartItem = async (cartId: number, qty: number, productId: numbe
     // console.log("unitPrice is", unitPrice);
     const [cartItem] = await tx.select().from(schemas.cartItem).where(and(eq(schemas.cartItem.customizationSignature, customizationSignature), eq(schemas.cartItem.cartId, cartId))).limit(1);
     if (!cartItem) {
-      const [newCartItem] = await tx.insert(schemas.cartItem).values({ cartId: cartId, productId: productId, quantity: qty, unitPrice: unitPrice.price, customizationSignature: customizationSignature }).returning({ id: schemas.cartItem.id });
+      const [newCartItem] = await tx.insert(schemas.cartItem).values({ cartId: cartId, productId: productId, qty: qty, unitPrice: unitPrice.price, customizationSignature: customizationSignature }).returning({ id: schemas.cartItem.id });
       if (modifiers) {
         createOrUpdateCartItemModifier(newCartItem.id, tx, modifiers)
       }
     }
     else {
       /*TODO PR3 Extract this to its own function like "updateQty()"? */
-      const currentQty = cartItem.quantity;
-      // const [currentQty] = await tx.select({ quantity: schemas.cartItem.quantity }).from(schemas.cartItem).where(and(eq(schemas.cartItem.customizationSignature, customizationSignature), eq(schemas.cartItem.cartId, cartId))).limit(1);
+      const currentQty = cartItem.qty;
+      // const [currentQty] = await tx.select({ qty: schemas.cartItem.qty }).from(schemas.cartItem).where(and(eq(schemas.cartItem.customizationSignature, customizationSignature), eq(schemas.cartItem.cartId, cartId))).limit(1);
       const newQty = (currentQty + qty);
-      const [updatedCartItem] = await tx.update(schemas.cartItem).set({ quantity: newQty }).where(eq(schemas.cartItem.id, cartItem.id)).returning({ id: schemas.cartItem.id });
+      const [updatedCartItem] = await tx.update(schemas.cartItem).set({ qty: newQty }).where(eq(schemas.cartItem.id, cartItem.id)).returning({ id: schemas.cartItem.id });
       if (modifiers) {
         createOrUpdateCartItemModifier(updatedCartItem.id, tx, modifiers)
       }

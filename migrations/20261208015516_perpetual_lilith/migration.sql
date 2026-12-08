@@ -1,4 +1,6 @@
+CREATE TYPE "fulfillment_type" AS ENUM('delivery', 'carryout');--> statement-breakpoint
 CREATE TYPE "ingredient_category_enum" AS ENUM('crust', 'crust_seasoning', 'sauce', 'mozzarella', 'meat', 'veggies_n_more', 'cheese');--> statement-breakpoint
+CREATE TYPE "order_status" AS ENUM('pending', 'in progress', 'complete', 'canceled');--> statement-breakpoint
 CREATE TYPE "product_category_enum" AS ENUM('custom_pizza', 'specialty', 'bread', 'chicken', 'pasta', 'sandwich', 'salad', 'dessert', 'drinks');--> statement-breakpoint
 CREATE TABLE "account" (
 	"id" text PRIMARY KEY,
@@ -54,7 +56,7 @@ CREATE TABLE "verification" (
 );
 --> statement-breakpoint
 CREATE TABLE "address" (
-	"id" serial PRIMARY KEY,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"line_1" varchar(200) NOT NULL,
 	"line_2" varchar(200),
 	"city" varchar(100) NOT NULL,
@@ -79,7 +81,7 @@ CREATE TABLE "cart_item" (
 	"id" serial PRIMARY KEY,
 	"cartId" integer NOT NULL,
 	"product_id" integer NOT NULL,
-	"quantity" integer NOT NULL,
+	"qty" integer NOT NULL,
 	"unit_price" integer NOT NULL,
 	"customization_signature" varchar(500) NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
@@ -137,19 +139,25 @@ CREATE TABLE "menu_category" (
 );
 --> statement-breakpoint
 CREATE TABLE "order" (
-	"id" serial PRIMARY KEY,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"user_id" text NOT NULL,
-	"address_id" integer NOT NULL,
-	"order_status" varchar(20) NOT NULL,
+	"address_id" uuid,
+	"order_status" "order_status" NOT NULL,
+	"fulfillment_type" "fulfillment_type" NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "order_fulfillment_address_check" CHECK ((
+        ("fulfillment_type" = 'delivery' AND "address_id" IS NOT NULL)
+        OR
+        ("fulfillment_type" = 'carryout' AND "address_id" IS NULL)
+      ))
 );
 --> statement-breakpoint
 CREATE TABLE "order_item" (
 	"id" serial PRIMARY KEY,
-	"order_id" integer NOT NULL,
+	"order_id" uuid NOT NULL,
 	"product_id" integer NOT NULL,
-	"quantity" integer NOT NULL,
+	"qty" integer NOT NULL,
 	"unit_price" integer NOT NULL,
 	"customization_signature" varchar(500) NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,

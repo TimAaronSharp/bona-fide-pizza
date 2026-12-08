@@ -53,6 +53,28 @@ export const IngredientCategoryEnum = z.enum([
   "cheese"
 ]);
 
+export const OrderStatusEnum = z.enum([
+  "pending",
+  "in progress",
+  "complete",
+  "canceled"
+]);
+
+export type OrderStatusEnumType = z.infer<typeof OrderStatusEnum>;
+
+export const OrderFulfillmentTypeEnum = z.enum([
+  "delivery",
+  "carryout"
+]);
+
+export type OrderFulfillmentEnumType = z.infer<typeof OrderFulfillmentTypeEnum>;
+
+export const UUIDSchema = z.object({
+  id: z.uuid()
+});
+
+export type UUIDSchemaType = z.infer<typeof UUIDSchema>;
+
 export const DbImageSchema = z.object({
   id: z.number(),
   src: z.string(),
@@ -212,7 +234,7 @@ export const DbUserSchema = z.object({
 export const DbBaseItemSchema = z.object({
   id: z.number(),
   productId: z.number(),
-  quantity: z.number(),
+  qty: z.number(),
   unitPrice: z.number(),
   customizationSignature: z.string(),
   createdAt: z.date(),
@@ -229,27 +251,46 @@ export const DbBaseItemModifierSchema = z.object({
 
 // #region -- DbOrderSchemas
 
-export const DbOrderSchema = z.object({
-  id: z.number(),
+export const DbBaseOrderSchema = z.object({
+  id: z.uuid(),
   userId: z.string(),
-  addressId: z.number(),
-  orderStatus: z.string(),
+  orderStatus: OrderStatusEnum,
+  fulfillmentType: OrderFulfillmentTypeEnum,
   createdAt: z.date(),
   updatedAt: z.date()
-});
+})
 
-export const DbOrderSeedSchema = DbOrderSchema.omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true
-});
+export const DbOrderSchema = z.discriminatedUnion("addressIdType", [
+  DbBaseOrderSchema.extend({
+    addressId: z.uuid(),
+  }),
+  DbBaseOrderSchema.extend({
+    addressId: z.null()
+  })
+]);
+
+export const OrderSeedBaseSchema = z.object({
+  userId: z.uuid(),
+  orderStatus: OrderStatusEnum
+})
+
+export const DbOrderSeedSchema = z.discriminatedUnion("fulfillmentType", [
+  OrderSeedBaseSchema.extend({
+    fulfillmentType: z.literal("delivery"),
+    addressId: z.uuid(),
+  }),
+  OrderSeedBaseSchema.extend({
+    fulfillmentType: z.literal("carryout"),
+    addressId: z.null(),
+  }),
+]);
 
 // #endregion
 
 // #region -- DbOrderItemSchemas
 
 export const DbOrderItemSchema = DbBaseItemSchema.extend({
-  orderId: z.number(),
+  orderId: z.uuid(),
 });
 
 export const DbOrderItemSeedSchema = DbOrderItemSchema.omit({
@@ -302,7 +343,7 @@ export const DbCartItemModifierSchema = DbBaseItemModifierSchema.extend({
 /*NOTE Addresses themselves should not actually be updatable. If they are updated that means their "isActive" will be
 set to "false" and a new address will be created. "updatedAt" will be updated when this happens, though. */
 export const DbAddressSchema = z.object({
-  id: z.number(),
+  id: z.uuid(),
   line1: z.string(),
   line2: z.string().nullable(),
   city: z.string(),
@@ -331,9 +372,10 @@ so it may not really be worth it to change). */
 export const DbIntIdSeedSchema = z.object({
   id: z.number()
 });
-
+/*TODO PR2 Check where this is used and change "id" to "addressId", unless it makes more sense to keep it "id" for some
+reason. */
 export const DbAddressAndUserIdSeedSchema = z.object({
-  id: z.number(),
+  id: z.uuid(),
   userId: z.string()
 });
 

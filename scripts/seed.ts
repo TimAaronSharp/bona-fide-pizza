@@ -8,7 +8,7 @@ import { db } from "@/app/db/drizzle";
 import { user } from "@/app/db/auth-schema.db";
 import * as schemas from "@/app/db/schema.db";
 import * as seeds from "@/app/lib/dbDataGenerator";
-import type { Transaction } from "@/app/lib/definitions";
+import type { DbOrderSchemaType, Transaction } from "@/app/lib/definitions";
 
 
 const seedImages = async () => {
@@ -146,6 +146,9 @@ const seedOrder = async (tx: Transaction, addressAndUserIds: DbAddressAndUserIdS
     matched more than once. This works for now with how many addresses I have but test/look into this later. */
     // TODO PR3 Temp log in case I need to check these again soon
     // console.log("seeds.orderDbSeedItems starts as", seeds.orderDbSeedItems);
+    // console.log("addressAndUserIds is", addressAndUserIds);
+
+    /*TODO PR1 */
     addressAndUserIds.forEach((ids) => {
       seeds.orderDbSeedItems.forEach((seed, j) => {
         if (j % 2 === 0) {
@@ -157,29 +160,48 @@ const seedOrder = async (tx: Transaction, addressAndUserIds: DbAddressAndUserIdS
           // TODO PR3 Temp log in case I need to check these again soon
           // console.log(`seeds.orderDbSeedItems[${j}] (seed) is now`, seed);
         }
-
-        if (seed.userId == ids.userId) {
-          // .id === address.id.
-          seed.addressId = ids.id;
+        if (seed.fulfillmentType === "delivery") {
+          if (seed.userId == ids.userId) {
+            // .id === address.id.
+            seed.addressId = ids.id;
+          }
+        } else {
+          seed.addressId = null;
         }
       });
     });
     // TODO PR3 Temp log in case I need to check these again soon
     // console.log("seeds.orderDbSeedItems ends as", seeds.orderDbSeedItems);
+    /* TODO PR3 Refactor to be able to do this with any number of orders (look at your for...of loop example from
+    createOrderItem() in order.ts (inserts order_item, then filters the the cartItemModifiers by the id of the current
+    cartItem (item) iteration, and then runs createOrderItemModifiers() and inserts all of the modifiers for that
+    order_item)). */
 
-    await tx.insert(schemas.order).values(seeds.orderDbSeedItems).returning({ id: schemas.order.id });
+    // console.log("seeds.orderDbSeedItems is now", seeds.orderDbSeedItems);
+
+    const insertedOrders = await tx.insert(schemas.order).values(seeds.orderDbSeedItems).returning();
 
     console.log("✅ order table seeding complete!");
 
-    await seedOrderItem(tx);
+    await seedOrderItem(tx, insertedOrders);
   } catch (error) {
     console.error("❌ Error seeding database order table:", error);
   }
 }
-
-const seedOrderItem = async (tx: Transaction) => {
+/* TODO PR3 Refactor to be able to do this with any number of orderItems (look at your for...of loop example from
+    createOrderItem() in order.ts (inserts order_item, then filters the the cartItemModifiers by the id of the current
+    cartItem (item) iteration, and then runs createOrderItemModifiers() and inserts all of the modifiers for that
+    order_item)). */
+const seedOrderItem = async (tx: Transaction, orders: DbOrderSchemaType[]) => {
   console.log("Seeding database order_item table...");
   try {
+    seeds.orderItemDbSeedItems.forEach((item, i) => {
+      if (i % 2 === 0) {
+        seeds.orderItemDbSeedItems[i].orderId = orders[0].id;
+      } else {
+        seeds.orderItemDbSeedItems[i].orderId = orders[1].id;
+      }
+    })
     await tx.insert(schemas.orderItem).values(seeds.orderItemDbSeedItems);
 
     console.log("✅ order_item table seeding complete!");

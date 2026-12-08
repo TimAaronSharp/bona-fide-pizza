@@ -1,4 +1,5 @@
-import { pgTable, serial, text, integer, timestamp, primaryKey, boolean, varchar, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, timestamp, primaryKey, boolean, varchar, pgEnum, uuid, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { user } from "@/app/db/auth-schema.db";
 // Database schemas
 /* ...getProductColumns returns an object with all of the column definitions and spreads them out for the 
@@ -8,8 +9,6 @@ drizzle-kit generation/migration. */
 // export const something = pgSchema("sample_schema")
 
 // export const schemaToTable = something.table
-
-/* TODO PR1 Go through and, where appropriate, refactor db schemas to include "creatorId" properties. */
 
 /* TODO PR3 Contemplate creating "edit history" tables so you can log how many times a product, menu_category, image, etc., has been edited (or a column that is something like "times_edited" in each table that entries can be edited). */
 
@@ -35,7 +34,7 @@ export const ingredientCategoryEnum = pgEnum("ingredient_category_enum", [
   "cheese"
 ]);
 
-/*TODO PR1 Think about adding "restoredAt" and "restoredBy" columns for appropriate tables that have soft deletes (like for
+/*TODO PR3 Think about adding "restoredAt" and "restoredBy" columns for appropriate tables that have soft deletes (like for
 ingredients or products) that could conceptually be removed from the menu and then restored later (not all soft deletes
 would be appropriate with this). This would keep the soft delete nature of the tables intact for history/receipt
 logging, and allow for recording of when and who restored a product/ingredient. It may not be something worth building
@@ -109,24 +108,48 @@ export const productIngredient = pgTable("product_ingredient", {
 }, (table) => [
   primaryKey({ columns: [table.productId, table.ingredientId] }) // Sets composite key as primary key.
 ]);
+
+export const fulfillmentTypeEnum = pgEnum("fulfillment_type", [
+  "delivery",
+  "carryout"
+]);
+
+export const orderStatusEnum = pgEnum("order_status", [
+  "pending",
+  "in progress",
+  "complete",
+  "canceled"
+]);
+
 /*TODO PR2 Make userId nullable and add a sessionId field to accommodate guest user orders, when you get around to
 adding guest user ordering.*/
-/*TODO PR1 Make addressId nullable for carryout option? */
 /*TODO PR1 Come back and maybe change order.id to be a randomly generated UUID for data security? */
 export const order = pgTable("order", {
-  id: serial().primaryKey(),
+  id: uuid("id").defaultRandom().primaryKey(),
   userId: text("user_id").references(() => user.id).notNull(),
-  addressId: integer("address_id").references(() => address.id).notNull(),
-  orderStatus: varchar("order_status", { length: 20 }).notNull(), // TODO PR1 Look into refactoring with enum to only allow specific strings ("complete", "in progress", etc.)
+  addressId: uuid("address_id").references(() => address.id), //NOTE Nullable for carryout in combo with "carryout" fulfillmentType.
+  orderStatus: orderStatusEnum("order_status").notNull(),
+  fulfillmentType: fulfillmentTypeEnum("fulfillment_type").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
-});
-/*TODO PR1 Change "quantity" to "qty" to match elsewhere in the code?*/
+},
+  (table) => [
+    check(
+      "order_fulfillment_address_check",
+      sql`(
+        (${table.fulfillmentType} = 'delivery' AND ${table.addressId} IS NOT NULL)
+        OR
+        (${table.fulfillmentType} = 'carryout' AND ${table.addressId} IS NULL)
+      )`
+    ),
+  ]
+);
+
 export const orderItem = pgTable("order_item", {
   id: serial().primaryKey(),
-  orderId: integer("order_id").references(() => order.id, { onDelete: "cascade" }).notNull(),
+  orderId: uuid("order_id").references(() => order.id, { onDelete: "cascade" }).notNull(),
   productId: integer("product_id").references(() => product.id).notNull(),
-  quantity: integer("quantity").notNull(),
+  qty: integer("qty").notNull(),
   unitPrice: integer("unit_price").notNull(),
   customizationSignature: varchar("customization_signature", { length: 500 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -160,12 +183,12 @@ export const cart = pgTable("cart", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull()
 });
-/*TODO PR1 Change "quantity" to "qty" to match elsewhere in the code? */
+
 export const cartItem = pgTable("cart_item", {
   id: serial().primaryKey(),
   cartId: integer().references(() => cart.id, { onDelete: "cascade" }).notNull(),
   productId: integer("product_id").references(() => product.id).notNull(),
-  quantity: integer("quantity").notNull(),
+  qty: integer("qty").notNull(),
   unitPrice: integer("unit_price").notNull(),
   customizationSignature: varchar("customization_signature", { length: 500 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -189,8 +212,12 @@ address in the address table. This will ensure that if someone deletes/updates t
 address that is linked to an order (to be able to keep an accurate order history).*/
 /*TODO PR1 Should I add a "name" or "label" to label addresses like "work" or "home"? */
 /*TODO PR1 Come back and maybe change address.id to be a randomly generated UUID for data security? */
+/*NOTE Since I'm soft deleting and creating a new address table entry if a user edits an address I do not really need
+an "updatedAt" field (as "deletedAt" will give the same information in this case). However, I'm leaving "updatedAt"
+in since it is already there, and in case I decide to add a "is_default" field to allow a user to set a default
+address. */
 export const address = pgTable("address", {
-  id: serial().primaryKey(),
+  id: uuid("id").defaultRandom().primaryKey(),
   line1: varchar("line_1", { length: 200 }).notNull(),
   line2: varchar("line_2", { length: 200 }),
   city: varchar("city", { length: 100 }).notNull(),

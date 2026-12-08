@@ -1,11 +1,20 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "2b8ca239-f51f-4749-9ba0-49d492c52903",
+  "id": "47de271a-0296-43dc-953a-437c3ab26381",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
+    {
+      "values": [
+        "delivery",
+        "carryout"
+      ],
+      "name": "fulfillment_type",
+      "entityType": "enums",
+      "schema": "public"
+    },
     {
       "values": [
         "crust",
@@ -17,6 +26,17 @@
         "cheese"
       ],
       "name": "ingredient_category_enum",
+      "entityType": "enums",
+      "schema": "public"
+    },
+    {
+      "values": [
+        "pending",
+        "in progress",
+        "complete",
+        "canceled"
+      ],
+      "name": "order_status",
       "entityType": "enums",
       "schema": "public"
     },
@@ -666,11 +686,11 @@
       "table": "verification"
     },
     {
-      "type": "serial",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
       "name": "id",
@@ -920,7 +940,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "quantity",
+      "name": "qty",
       "entityType": "columns",
       "schema": "public",
       "table": "cart_item"
@@ -1459,11 +1479,11 @@
       "table": "menu_category"
     },
     {
-      "type": "serial",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
       "name": "id",
@@ -1485,9 +1505,9 @@
       "table": "order"
     },
     {
-      "type": "integer",
+      "type": "uuid",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -1498,14 +1518,27 @@
       "table": "order"
     },
     {
-      "type": "varchar(20)",
-      "typeSchema": null,
+      "type": "order_status",
+      "typeSchema": "public",
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
       "name": "order_status",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "order"
+    },
+    {
+      "type": "fulfillment_type",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "fulfillment_type",
       "entityType": "columns",
       "schema": "public",
       "table": "order"
@@ -1550,7 +1583,7 @@
       "table": "order_item"
     },
     {
-      "type": "integer",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1583,7 +1616,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "quantity",
+      "name": "qty",
       "entityType": "columns",
       "schema": "public",
       "table": "order_item"
@@ -2705,6 +2738,13 @@
       "schema": "public",
       "table": "user",
       "entityType": "uniques"
+    },
+    {
+      "value": "(\n        (\"fulfillment_type\" = 'delivery' AND \"address_id\" IS NOT NULL)\n        OR\n        (\"fulfillment_type\" = 'carryout' AND \"address_id\" IS NULL)\n      )",
+      "name": "order_fulfillment_address_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "order"
     }
   ],
   "renames": []

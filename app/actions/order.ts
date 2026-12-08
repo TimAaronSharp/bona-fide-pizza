@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { auth } from "@/app/lib/auth/auth";
-import { DbCartItemModifierSchemaType, DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemModifierSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from "@/app/lib/definitions";
+import { DbCartItemModifierSchemaType, DbCartItemSchemaType, DbIntIdSeedSchemaType, DbOrderItemModifierSchemaType, DbOrderItemSchemaType, DbOrderItemSeedSchemaType, DbOrderSeedSchema, FormState, IngredientIdAndDensity, Transaction, UserIdAndSessionId, UUIDSchema, UUIDSchemaType } from "@/app/lib/definitions";
 import { CartEntries, getCart, queryCartEntries } from "@/app/actions/cart";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db";
@@ -32,7 +32,7 @@ export async function addToOrderAction(prevState: FormState, formData: FormData)
     sessionId: userSession.session.id
   }
 
-  // console.log("selectedAddress is", selectedAddress);
+  // console.log("parsedAddress is", selectedAddress);
 
   const cartEntries = await queryCartEntries();
   if (!cartEntries) {
@@ -46,7 +46,17 @@ export async function addToOrderAction(prevState: FormState, formData: FormData)
 
 export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEntries: CartEntries, formData: FormData) {
   console.log("Creating order...");
-  const selectedAddress = Number(formData.get("address-selection-group"));
+  const parsedOrder = DbOrderSeedSchema.safeParse({
+    userId: userIdAndSessionId.userId,
+    addressId: formData.get("address-selection-group"),
+    orderStatus: "pending"
+  });
+
+  if (!parsedOrder.success) {
+    return { error: "Could not place order. Please try again", success: false };
+  }
+  console.log("parsedOrder is", parsedOrder);
+  console.log("typeof parsedOrder is", typeof parsedOrder);
   const cart = await getCart();
   // console.log("cart from createOrder is", cart);
 
@@ -62,11 +72,11 @@ export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEn
       const [order] = await tx.select({ id: schemas.order.id }).from(schemas.order).where(eq(schemas.order.userId, userIdAndSessionId.userId)).limit(1);
       // console.log("found [order] is", order)
       if (!order) {
-        const [newOrder] = await tx.insert(schemas.order).values({ userId: userIdAndSessionId.userId, addressId: selectedAddress, orderStatus: "In Progress" }).returning({ id: schemas.order.id });
+        const [newOrder] = await tx.insert(schemas.order).values(parsedOrder.data).returning({ id: schemas.order.id });
         console.log("Created newOrder, id is:", newOrder.id);
         /*TODO PR3 Look into type narrowing down earlier so you don't need to do a null check here. */
         if (cartEntries !== null && cartEntries.queriedCartItems.length > 0) {
-          createOrderItem(newOrder.id, cartEntries, tx);
+          await createOrderItem(newOrder, cartEntries, tx);
         }
       }
       /*TODO PR2 Ponder if an else is needed here, for if an order already exists (it shouldn't but just in case). */
@@ -74,16 +84,20 @@ export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEn
   } catch (error) {
     return { error: "Could not place order. Please try again", success: false };
   }
-
 }
 
-export async function createOrderItem(orderId: number, cartEntries: CartEntries, tx: Transaction) {
+export async function createOrderItem(orderId: UUIDSchemaType, cartEntries: CartEntries, tx: Transaction) {
   console.log("Creating order_item...");
   try {
     if (cartEntries && cartEntries.queriedCartItems.length > 0) {
       // const cartItemIds: number[] = [];
+      const parsedOrderId = UUIDSchema.safeParse(orderId);
       const cartItems: DbCartItemSchemaType[] = cartEntries.queriedCartItems;
       const cartItemModifiers: DbCartItemModifierSchemaType[] = cartEntries.queriedCartItemModifiers;
+
+      if (!parsedOrderId.success) {
+        return { error: "Could not validate order id. Please try again", success: false };
+      }
       // const itemsToInsert: DbOrderItemSeedSchemaType[] = [];
       /*TODO PR2 Think about querying the orderItem table to see if an orderItem already exists, and if it does if doing
       something like merging them together with the cartItems you will be using to create orderItems somehow, or maybe
@@ -98,7 +112,7 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
       // cartItems.forEach((item) => {
       //   itemsToInsert.push({
       //     productId: item.productId,
-      //     quantity: item.quantity,
+      //     qty: item.qty,
       //     unitPrice: item.unitPrice,
       //     customizationSignature: item.customizationSignature,
       //     orderId
@@ -116,10 +130,10 @@ export async function createOrderItem(orderId: number, cartEntries: CartEntries,
           .insert(schemas.orderItem)
           .values({
             productId: item.productId,
-            quantity: item.quantity,
+            qty: item.qty,
             unitPrice: item.unitPrice,
             customizationSignature: item.customizationSignature,
-            orderId
+            orderId: parsedOrderId.data.id
           })
           .returning({ id: schemas.orderItem.id });
         const matchingModifiers = cartItemModifiers.filter((mod) => mod.cartItemId === item.id)

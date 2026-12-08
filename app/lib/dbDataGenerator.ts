@@ -9,7 +9,11 @@ import {
   DbOrderItemSeedSchemaType,
   DbProductIngredientSeedSchemaType,
   ProductCategoryEnumType,
-  IngredientCategoryEnumType
+  IngredientCategoryEnumType,
+  OrderStatusEnumType,
+  OrderFulfillmentEnumType,
+  UUIDSchemaType,
+  UUIDSchema
 } from "@/app/lib/definitions";
 
 /*NOTE This file is for generating data objects to be seeded into the database. Maybe I'll change the name now that
@@ -93,19 +97,30 @@ function generateAddressDbSeedItem(line1: string, city: string, state: string, z
   }
 }
 
-function generateOrderDbSeedItem(orderStatus: string): DbOrderSeedSchemaType {
+function generateOrderDbSeedItem(orderStatus: OrderStatusEnumType, fulfillmentType: OrderFulfillmentEnumType): DbOrderSeedSchemaType {
+  if (fulfillmentType === "delivery") {
+    return {
+      userId: "", //Placeholder for db insertion. Will be replaced in seed script by id returned from user table.
+      addressId: "", //Placeholder for db insertion. Will be replaced in seed script by id returned from address table.
+      orderStatus,
+      fulfillmentType
+    }
+  }
   return {
     userId: "", //Placeholder for db insertion. Will be replaced in seed script by id returned from user table.
-    addressId: 0, //Placeholder for db insertion. Will be replaced in seed script by id returned from address table.
-    orderStatus
+    addressId: null, //Placeholder for db insertion. Will be replaced in seed script by id returned from address table.
+    orderStatus,
+    fulfillmentType
   }
 }
-
-function generateOrderItemDbSeedItem(orderId: number, productId: number, quantity: number, unitPrice: number, customizationSignature: string): DbOrderItemSeedSchemaType {
+/*TODO PR3 Look into typing "orderId" as "UUIDSchemaType" and parsing through UUIDSchema for validation. Not necessary
+as this is just for my seed script, but just see what is involved. Was running into issues with returning something
+other than the return type shape. */
+function generateOrderItemDbSeedItem(productId: number, qty: number, unitPrice: number, customizationSignature: string): DbOrderItemSeedSchemaType {
   return {
-    orderId,
+    orderId: "", //Placeholder for db insertion. Will be replaced in seed script by id returned from order table.
     productId,
-    quantity,
+    qty,
     unitPrice,
     customizationSignature
   }
@@ -503,10 +518,10 @@ addressDbSeedItems.push(generateAddressDbSeedItem('456 Real Street', 'Not Faking
 // #region Orders for order table
 
 // generateOrderDbSeedItem(userId: string, orderTotal: number, orderStatus: string): DbOrderSeedSchemaType
-orderDbSeedItems.push(generateOrderDbSeedItem('complete'));
-orderDbSeedItems.push(generateOrderDbSeedItem('in progress'));
-orderDbSeedItems.push(generateOrderDbSeedItem('cancelled'));
-orderDbSeedItems.push(generateOrderDbSeedItem('complete'));
+orderDbSeedItems.push(generateOrderDbSeedItem('pending', "delivery"));
+orderDbSeedItems.push(generateOrderDbSeedItem('in progress', "delivery"));
+orderDbSeedItems.push(generateOrderDbSeedItem('canceled', "delivery"));
+orderDbSeedItems.push(generateOrderDbSeedItem('complete', "carryout"));
 
 // #endregion
 
@@ -516,13 +531,13 @@ orderDbSeedItems.push(generateOrderDbSeedItem('complete'));
 Perhaps running "seedOrder()" from inside "seedProduct()", and then "seedOrderItem()" after "seedOrder()"
 and passing both ids to "seedOrderItem()"? Might not be worth the effort, but at least look into it.*/
 
-// generateOrderItemDbSeedItem(orderId: number, productId: number, quantity: number, unitPrice: number): DbOrderItemSeedSchemaType
-orderItemDbSeedItems.push(generateOrderItemDbSeedItem(1, 3, 2, 1899, "prod_3"));
-orderItemDbSeedItems.push(generateOrderItemDbSeedItem(1, 28, 2, 799, "prod_28"));
-orderItemDbSeedItems.push(generateOrderItemDbSeedItem(1, 8, 1, 499, "prod_8"));
-orderItemDbSeedItems.push(generateOrderItemDbSeedItem(2, 24, 1, 899, "prod_24"));
-orderItemDbSeedItems.push(generateOrderItemDbSeedItem(2, 27, 1, 899, "prod_27"));
-orderItemDbSeedItems.push(generateOrderItemDbSeedItem(2, 31, 1, 499, "prod_31"));
+// generateOrderItemDbSeedItem(orderId: number, productId: number, qty: number, unitPrice: number): DbOrderItemSeedSchemaType
+orderItemDbSeedItems.push(generateOrderItemDbSeedItem(3, 2, 1899, "prod_3"));
+orderItemDbSeedItems.push(generateOrderItemDbSeedItem(28, 2, 799, "prod_28"));
+orderItemDbSeedItems.push(generateOrderItemDbSeedItem(8, 1, 499, "prod_8"));
+orderItemDbSeedItems.push(generateOrderItemDbSeedItem(24, 1, 899, "prod_24"));
+orderItemDbSeedItems.push(generateOrderItemDbSeedItem(27, 1, 899, "prod_27"));
+orderItemDbSeedItems.push(generateOrderItemDbSeedItem(31, 1, 499, "prod_31"));
 
 // #endregion
 
