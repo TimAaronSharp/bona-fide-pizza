@@ -251,20 +251,25 @@ export const DbBaseItemModifierSchema = z.object({
 
 // #region -- DbOrderSchemas
 
+/*NOTE This schema/type is for the orders that are returned after they have been seeded (which includes the order.id),
+DbOrderSeedSchema is basically the same except this has id, createdAt, and updatedAt since they will be included in the
+returned orders. May come back to this in a refactor later on and decide there is a better way to do this/name things,
+but for now I'm leaving them as is to keep making progress elsewhere.*/
 export const DbBaseOrderSchema = z.object({
   id: z.uuid(),
   userId: z.string(),
   orderStatus: OrderStatusEnum,
-  fulfillmentType: OrderFulfillmentTypeEnum,
   createdAt: z.date(),
   updatedAt: z.date()
 })
 
-export const DbOrderSchema = z.discriminatedUnion("addressIdType", [
+export const DbOrderSchema = z.discriminatedUnion("fulfillmentType", [
   DbBaseOrderSchema.extend({
+    fulfillmentType: z.literal("delivery"),
     addressId: z.uuid(),
   }),
   DbBaseOrderSchema.extend({
+    fulfillmentType: z.literal("carryout"),
     addressId: z.null()
   })
 ]);

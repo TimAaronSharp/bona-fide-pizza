@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/app/lib/auth/auth";
 import { queryCartEntries } from "@/app/actions/cart";
-import { AddressForm } from "@/app/ui/components/addressForm";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db";
 import { and, eq } from "drizzle-orm";
@@ -48,7 +47,7 @@ export default async function CheckoutPage() {
   return (
     <>
       <CheckoutForm addresses={userAddresses} />
-      <AddressForm />
+
     </>
   )
 }

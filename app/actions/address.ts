@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db"
 import { FormState } from "@/app/lib/definitions";
+import { revalidatePath } from "next/cache";
+import { and, eq } from "drizzle-orm";
 
 export const getUserSession = async () => {
   const session = await auth.api.getSession({
@@ -45,6 +47,24 @@ export async function createAddress(prevState: FormState, formData: FormData): P
   } catch (error) {
     return { error: "Failed to save address. Please try again.", success: false };
   }
-
+  revalidatePath("/checkout");
   return { success: true };
+}
+
+// NOTE Soft deletes address by toggling "is_active" to false. No addresses are ever hard deleted for records.
+export async function deleteAddress(addressId: string) {
+  const userSession = await getUserSession();
+  const userId = userSession.user.id;
+
+  try {
+    const [inactiveAddress] = await db.update(schemas.address).set({ isActive: false }).where(and(eq(schemas.address.id, addressId), eq(schemas.address.userId, userId), eq(schemas.address.isActive, true))).returning({ id: schemas.address.id });
+
+    if (!inactiveAddress) {
+      return { error: "Could not update address. Please try again.", success: false };
+    }
+
+  } catch (error) {
+    return { error: "Could not delete address. Please try again.", success: false };
+  }
+  revalidatePath("/checkout");
 }

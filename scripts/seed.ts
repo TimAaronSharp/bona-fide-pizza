@@ -179,7 +179,7 @@ const seedOrder = async (tx: Transaction, addressAndUserIds: DbAddressAndUserIdS
 
     // console.log("seeds.orderDbSeedItems is now", seeds.orderDbSeedItems);
 
-    const insertedOrders = await tx.insert(schemas.order).values(seeds.orderDbSeedItems).returning();
+    const insertedOrders = await tx.insert(schemas.order).values(seeds.orderDbSeedItems).returning({ id: schemas.order.id });
 
     console.log("✅ order table seeding complete!");
 
@@ -192,14 +192,14 @@ const seedOrder = async (tx: Transaction, addressAndUserIds: DbAddressAndUserIdS
     createOrderItem() in order.ts (inserts order_item, then filters the the cartItemModifiers by the id of the current
     cartItem (item) iteration, and then runs createOrderItemModifiers() and inserts all of the modifiers for that
     order_item)). */
-const seedOrderItem = async (tx: Transaction, orders: DbOrderSchemaType[]) => {
+const seedOrderItem = async (tx: Transaction, orderIds: { id: string }[]) => {
   console.log("Seeding database order_item table...");
   try {
     seeds.orderItemDbSeedItems.forEach((item, i) => {
       if (i % 2 === 0) {
-        seeds.orderItemDbSeedItems[i].orderId = orders[0].id;
+        seeds.orderItemDbSeedItems[i].orderId = orderIds[0].id;
       } else {
-        seeds.orderItemDbSeedItems[i].orderId = orders[1].id;
+        seeds.orderItemDbSeedItems[i].orderId = orderIds[1].id;
       }
     })
     await tx.insert(schemas.orderItem).values(seeds.orderItemDbSeedItems);
