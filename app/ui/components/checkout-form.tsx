@@ -21,7 +21,7 @@ export function CheckoutForm({ addresses }: { addresses: AddressLocal[] }) {
   return (
     <div>
       <form action={formAction}>
-        <AddressSelector addresses={addresses} onEdit={setEditingAddress} />
+        <AddressSelector addresses={addresses} editingAddress={editingAddress} onEdit={setEditingAddress} onCancel={() => setEditingAddress(undefined)} />
         {/*TODO PR1 Create/add credit card selector component. */}
         <button type="submit">Place Order</button>
       </form>
