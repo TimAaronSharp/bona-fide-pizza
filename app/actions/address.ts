@@ -4,9 +4,10 @@ import { auth } from "@/app/lib/auth/auth";
 import { headers } from "next/headers";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db"
-import { FormState } from "@/app/lib/definitions";
+import { AddressInsertSchema, FormState } from "@/app/lib/definitions";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
+import z from "zod";
 
 export const getUserSession = async () => {
   const session = await auth.api.getSession({
@@ -27,24 +28,30 @@ export async function createAddress(prevState: FormState, formData: FormData): P
   const userSession = await getUserSession();
   const userId = userSession.user.id;
 
-  const line1 = formData.get("line1") as string;
-  const line2 = formData.get("line2") as string;
-  const city = formData.get("city") as string;
-  const state = formData.get("state") as string;
-  const zipCode = formData.get("zipCode") as string;
+  const parsedAddress = AddressInsertSchema.safeParse({
+    line1: formData.get("line1"),
+    line2: formData.get("line2"),
+    city: formData.get("city"),
+    state: formData.get("state"),
+    zipCode: formData.get("zipCode"),
+    userId
+  });
 
-  if (!line1 || !city || !state || !zipCode) {
+  if (!parsedAddress.success) {
+    /*NOTE Might need to change this as I start working on zod validation at the schema level (individual error
+    messages, etc.).*/
+    console.error("Zod validation failed:", z.prettifyError(parsedAddress.error));
     return { error: "Please fill out all required fields", success: false };
   }
+  console.log("success: true - parsedAddress.data is", parsedAddress.data);
+
   try {
-    await db.transaction(async (tx) => {
-      if (line2) {
-        await tx.insert(schemas.address).values({ line1, line2, city, state, zipCode, userId })
-      } else {
-        await tx.insert(schemas.address).values({ line1, city, state, zipCode, userId })
-      }
+    await db.insert(schemas.address).values({
+      ...parsedAddress.data,
+      userId
     })
   } catch (error) {
+    console.error("DB insert failed:", error);
     return { error: "Failed to save address. Please try again.", success: false };
   }
   revalidatePath("/checkout");
@@ -60,7 +67,7 @@ export async function deleteAddress(addressId: string) {
     const [inactiveAddress] = await db.update(schemas.address).set({ isActive: false }).where(and(eq(schemas.address.id, addressId), eq(schemas.address.userId, userId), eq(schemas.address.isActive, true))).returning({ id: schemas.address.id });
 
     if (!inactiveAddress) {
-      return { error: "Could not update address. Please try again.", success: false };
+      return { error: "Could not delete address. Please try again.", success: false };
     }
 
   } catch (error) {

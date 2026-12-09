@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddress } from "@/app/actions/address";
+import { createAddress, updateAddress } from "@/app/actions/address";
 import type { AddressLocal, FormState } from "@/app/lib/definitions";
 import { useActionState } from "react";
 
@@ -13,25 +13,29 @@ export function AddressForm({ initialData }: { initialData?: AddressLocal }) {
     error: null,
     success: false
   }
+  const action = initialData ? updateAddress.bind(null, initialData.id) : createAddress;
+  // if(initialData){
+  //   const updateAddressById = updateAddress.bind(null, initialData.id);
+  // }
 
-  const [state, formAction, isPending] = useActionState(createAddress, initialState);
+  const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
     <form action={formAction}>
       <label htmlFor="create-address-line1">Line 1: </label>
-      <input type="text" id="create-address-line1" name="line1" required />
+      <input type="text" id="create-address-line1" name="line1" defaultValue={initialData?.line1} required />
 
       <label htmlFor="create-address-line2">Line 2: </label>
-      <input type="text" id="create-address-line2" name="line2" />
+      <input type="text" id="create-address-line2" name="line2" defaultValue={initialData?.line2 ?? ""} />
 
       <label htmlFor="create-address-city">City: </label>
-      <input type="text" id="create-address-city" name="city" required />
+      <input type="text" id="create-address-city" name="city" defaultValue={initialData?.city} required />
 
       <label htmlFor="create-address-state">State: </label>
-      <input type="text" id="create-address-state" name="state" required />
+      <input type="text" id="create-address-state" name="state" defaultValue={initialData?.state} required />
 
       <label htmlFor="create-address-zip-code">Zip Code: </label>
-      <input type="text" id="create-address-zip-code" name="zipCode" required />
+      <input type="text" id="create-address-zip-code" name="zipCode" defaultValue={initialData?.zipCode} required />
 
       <button type="submit" disabled={isPending}>{isPending ? "Saving..." : "Add Address"}</button>
     </form>

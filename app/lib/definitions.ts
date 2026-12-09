@@ -350,11 +350,11 @@ set to "false" and a new address will be created. "updatedAt" will be updated wh
 export const DbAddressSchema = z.object({
   id: z.uuid(),
   line1: z.string(),
-  line2: z.string().nullable(),
+  line2: z.string().trim().nullable().transform((val) => (val === "" ? null : val)),
   city: z.string(),
   state: z.string(),
   zipCode: z.string(),
-  userId: z.string(),
+  userId: z.string().trim().regex(/^[a-zA-Z0-9]{32}$/, "Invalid ID format"),
   isActive: z.boolean(),
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -463,6 +463,16 @@ export type UserIdAndSessionId = z.infer<typeof UserIdAndSessionIdSchema>;
 // #endregion
 
 // #region zod local schemas
+
+/*TODO PR2 Refactor AddressInsert/Local with a Base schema. */
+
+export const AddressInsertSchema = DbAddressSchema.omit({
+  id:true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+  deletedAt: true
+})
 
 export const AddressLocalSchema = DbAddressSchema.omit({
   userId: true,
