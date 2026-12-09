@@ -2,23 +2,33 @@
 
 import { createAddress, updateAddress } from "@/app/actions/address";
 import type { AddressLocal, FormState } from "@/app/lib/definitions";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 /*TODO PR1 Implement optional initialData prop so this form can be used for editing address as well (though on the
 backend the address itself will not be changed. It's "isActive" field will be set to false and a new address created for
 accurate record keeping purposes).*/
 
-export function AddressForm({ initialData }: { initialData?: AddressLocal }) {
+/*NOTE onSuccess is optional in case I decide to use this form component elsewhere that does not require it. Not sure
+if I'll need it or not, but leaving for now in case as it does not hurt anything. */
+export function AddressForm({ initialData, onSuccess }: { initialData?: AddressLocal, onSuccess?: () => void }) {
   const initialState: FormState = {
     error: null,
     success: false
   }
+
   const action = initialData ? updateAddress.bind(null, initialData.id) : createAddress;
+
   // if(initialData){
   //   const updateAddressById = updateAddress.bind(null, initialData.id);
   // }
 
   const [state, formAction, isPending] = useActionState(action, initialState);
+
+  useEffect(() => {
+    if (state.success) {
+      onSuccess?.();
+    }
+  }, [state.success, onSuccess]);
 
   return (
     <form action={formAction}>
