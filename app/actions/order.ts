@@ -7,6 +7,8 @@ import { CartEntries, getCart, queryCartEntries } from "@/app/actions/cart";
 import { db } from "@/app/db/drizzle";
 import * as schemas from "@/app/db/schema.db";
 import { and, eq, inArray } from "drizzle-orm";
+import { deleteCart } from "@/app/lib/utility/cart.server";
+import z from "zod";
 
 
 async function getUserSession() {
@@ -22,6 +24,7 @@ async function getUserSession() {
   console.log(`Hello user ${session?.user.id}`);
   return session;
 }
+
 /*NOTE Order table currently does not support guest orders, but leaving sessionId in for when it does. */
 export async function addToOrderAction(prevState: FormState, formData: FormData): Promise<FormState> {
   console.log("Beginning add to order action...");
@@ -31,6 +34,7 @@ export async function addToOrderAction(prevState: FormState, formData: FormData)
     userId: userSession.user.id,
     sessionId: userSession.session.id
   }
+  console.log("userIdAndSessionId.userId is", userIdAndSessionId.userId);
 
   // console.log("parsedAddress is", selectedAddress);
 
@@ -46,43 +50,53 @@ export async function addToOrderAction(prevState: FormState, formData: FormData)
 
 export async function createOrder(userIdAndSessionId: UserIdAndSessionId, cartEntries: CartEntries, formData: FormData) {
   console.log("Creating order...");
+  console.log("userId is", userIdAndSessionId.userId);
+
+  const rawAddressId = formData.get("address-selection-group");
+  const addressId = rawAddressId ? String(rawAddressId) : null;
+
   const parsedOrder = DbOrderSeedSchema.safeParse({
     userId: userIdAndSessionId.userId,
-    addressId: formData.get("address-selection-group"),
+    addressId,
+    fulfillmentType: formData.get("address-selection-group") ? "delivery" : "carryout",
     orderStatus: "pending"
   });
 
   if (!parsedOrder.success) {
+    console.error(z.prettifyError(parsedOrder.error));
     return { error: "Could not place order. Please try again", success: false };
   }
+
   console.log("parsedOrder is", parsedOrder);
-  console.log("typeof parsedOrder is", typeof parsedOrder);
+
   const cart = await getCart();
-  // console.log("cart from createOrder is", cart);
+  console.log("cart from createOrder is", cart);
 
   /*TODO PR3 Look at narrowing this down earlier. */
-  if (cart) {
-    if (userIdAndSessionId.userId !== cart.userId) {
-      return { error: "User id does not match user id of cart. Cannot place order.", success: false };
-    }
+  if (!cart || cart.userId !== userIdAndSessionId.userId) {
+    return { error: "Could not verify cart. Cannot place order.", success: false };
+  }
+  if (!cartEntries || cartEntries.queriedCartItems.length === 0) {
+    return { error: "Your cart is empty.", success: false }
   }
 
   try {
     await db.transaction(async (tx) => {
-      const [order] = await tx.select({ id: schemas.order.id }).from(schemas.order).where(eq(schemas.order.userId, userIdAndSessionId.userId)).limit(1);
-      // console.log("found [order] is", order)
-      if (!order) {
-        const [newOrder] = await tx.insert(schemas.order).values(parsedOrder.data).returning({ id: schemas.order.id });
-        console.log("Created newOrder, id is:", newOrder.id);
-        /*TODO PR3 Look into type narrowing down earlier so you don't need to do a null check here. */
-        if (cartEntries !== null && cartEntries.queriedCartItems.length > 0) {
-          await createOrderItem(newOrder, cartEntries, tx);
-        }
+
+      const [newOrder] = await tx.insert(schemas.order).values(parsedOrder.data).returning({ id: schemas.order.id });
+      // console.log("Created newOrder, id is:", newOrder.id);
+      /*TODO PR3 Look into type narrowing down earlier so you don't need to do a null check here. */
+      if (cartEntries !== null && cartEntries.queriedCartItems.length > 0) {
+        await createOrderItem(newOrder, cartEntries, tx);
       }
+      await deleteCart(tx);
       /*TODO PR2 Ponder if an else is needed here, for if an order already exists (it shouldn't but just in case). */
     })
   } catch (error) {
-    return { error: "Could not place order. Please try again", success: false };
+    if (error instanceof Error && error.message === "CART_ALREADY_PROCESSED") {
+      return { success: false, error: "This order has already been placed." };
+    }
+    return { success: false, error: "Something went wrong placing your order." };
   }
 }
 

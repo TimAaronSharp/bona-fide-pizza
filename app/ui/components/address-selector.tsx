@@ -18,6 +18,10 @@ export function AddressSelector({ addresses, editingAddress, onEdit, onCancel }:
           <DeleteAddressButton addressId={address.id} key={`${address.id}-delete`} />
         </fieldset>
       ))}
+      <fieldset>
+        <input type="radio" id="carryout-id" name="address-selection-group" value={""} />
+        <label htmlFor="carryout-id">Carryout</label>
+      </fieldset>
     </div>
   )
 }

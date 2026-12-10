@@ -6,6 +6,7 @@ import { Density, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from
 import { db } from "../db/drizzle";
 import * as schemas from "@/app/db/schema.db";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { getUserSessionForCart } from "@/app/lib/utility/cart.server";
 
 /*NOTE This will automatically type whatever is returned from the "queryCartEntries()" function. In this case, it will
 type { queriedCartItems, queriedCartItemModifiers } | null (queriedCartItemModifiers COULD be an empty [], but this is
@@ -28,16 +29,6 @@ export const getUserSession = async () => {
     throw new Error("No user found. Please log in.");
   }
   console.log(`Hello user ${session.user.id}`);
-  return session;
-}
-
-/*TODO PR3 Think about renaming/relocating this function based on its purpose (there are others with this same name
-elsewhere. Think about whether they can/should be merged into one or if they should remain separate). */
-export async function getUserSessionForCart() {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
-  // console.log(`Hello user ${session.user.id}`);
   return session;
 }
 

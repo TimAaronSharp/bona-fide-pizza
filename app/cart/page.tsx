@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getUserSessionForCart, queryCartEntries } from "../actions/cart";
+import { queryCartEntries } from "../actions/cart";
+import { getUserSessionForCart } from "@/app/lib/utility/cart.server";
 
 export default async function CartPage() {
 

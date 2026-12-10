@@ -257,7 +257,7 @@ returned orders. May come back to this in a refactor later on and decide there i
 but for now I'm leaving them as is to keep making progress elsewhere.*/
 export const DbBaseOrderSchema = z.object({
   id: z.uuid(),
-  userId: z.string(),
+  userId: z.string().trim().regex(/^[a-zA-Z0-9]{32}$/, "Invalid ID format"),
   orderStatus: OrderStatusEnum,
   createdAt: z.date(),
   updatedAt: z.date()
@@ -275,10 +275,11 @@ export const DbOrderSchema = z.discriminatedUnion("fulfillmentType", [
 ]);
 
 export const OrderSeedBaseSchema = z.object({
-  userId: z.uuid(),
+  userId: z.string().trim().regex(/^[a-zA-Z0-9]{32}$/, "Invalid ID format"),
   orderStatus: OrderStatusEnum
 })
-
+/*TODO PR1 Look into adding that trim/transform for the addressIds so that if the form sends up an empty string it will
+convert to null (also look into if you can have the formData send up null, or if it has to be an empty string.*/
 export const DbOrderSeedSchema = z.discriminatedUnion("fulfillmentType", [
   OrderSeedBaseSchema.extend({
     fulfillmentType: z.literal("delivery"),
