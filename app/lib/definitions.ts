@@ -509,6 +509,8 @@ export const ProductAndImageQueryPropSchema = z.object({
 
 export const DensityEnum = z.enum(["remove", "light", "normal", "extra"]);
 
+export const DensityDisplayEnum = z.enum(["r", "l", "n", "e"]);
+
 export const IngredientIdAndDensitySchema = z.object({
   id: z.number(),
   density: DensityEnum
@@ -601,6 +603,8 @@ export type MenuCategoryAndImagePropSchemaType = z.infer<typeof MenuCategoryAndI
 export type ProductAndImageQueryPropSchemaType = z.infer<typeof ProductAndImageQueryPropSchema>;
 // NOTE Still need this Density type?
 export type Density = z.infer<typeof DensityEnum>;
+
+export type DensityDisplay = z.infer<typeof DensityDisplayEnum>;
 
 export type CustomizedProductStateType = z.infer<typeof CustomizedProductStateSchema>;
 

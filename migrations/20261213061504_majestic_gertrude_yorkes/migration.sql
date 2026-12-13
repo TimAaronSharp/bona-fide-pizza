@@ -180,7 +180,7 @@ CREATE TABLE "product" (
 	"category" "product_category_enum" NOT NULL,
 	"href" varchar(100) NOT NULL,
 	"param_name" varchar(60) NOT NULL,
-	"img_id" integer,
+	"img_id" integer NOT NULL,
 	"price" integer NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"creator_id" text NOT NULL,

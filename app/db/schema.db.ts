@@ -74,7 +74,7 @@ export const product = pgTable("product", {
   category: productCategoryEnum("category").notNull(), // Look into seeing if you can reasonably refactor this to be a foreign key for menu_category.id. Currently this is needed as is in [category]/page.tsx.
   href: varchar("href", { length: 100 }).notNull(),
   paramName: varchar("param_name", { length: 60 }).notNull(),
-  imgId: integer("img_id").references(() => image.id), // nullable so that a fallback img can be used. REVISIT THIS. Shouldn't NEED to be nullable, right?
+  imgId: integer("img_id").references(() => image.id).notNull(),
   price: integer("price").notNull(),
   isActive: boolean("is_active").default(true).notNull(), // For soft deleting a product to maintain record integrity.
   creatorId: text("creator_id").references(() => user.id).notNull(),
