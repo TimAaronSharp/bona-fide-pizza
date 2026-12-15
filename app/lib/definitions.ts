@@ -135,7 +135,7 @@ export const DbProductSchema = z.object({
   category: ProductCategoryEnum,
   href: z.string(),
   paramName: z.string(),
-  imgId: z.number().nullable(),
+  imgId: z.number(),
   price: z.number(),
   isActive: z.boolean(),
   creatorId: z.string(),

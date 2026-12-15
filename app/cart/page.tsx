@@ -31,6 +31,22 @@ export default async function CartPage() {
 
   type SignaturePiece = z.infer<typeof SignaturePieceSchema>;
 
+  const ShoppingCartItemSchema = z.object({
+    cartItemId: z.number(),
+    qty: z.number(),
+    unitPrice: z.number(),
+    translatedSignature: z.string(),
+    productName: z.string(),
+    ingredientsMap: z.record(z.number(), z.string()),
+    imgSrc: z.string(),
+    imgWidth: z.number(),
+    imgHeight: z.number(),
+    modifierType: z.string(),
+    modifierPrice: z.number()
+  });
+
+  type ShoppingCartItem = z.infer<typeof ShoppingCartItemSchema>;
+
   const image = schemas.image;
 
   const userSession = await getUserSessionForCart();
@@ -131,7 +147,6 @@ export default async function CartPage() {
         }
       }
       const formattedSignature = modifierTokens.map((token) => {
-        /*NOTE Think about adding the bandaid for "add No Garlic Crust Seasoning" discussed with Gemini. */
         if (shoppingCart?.ingredientsMap.get(token.id)?.startsWith("No ")) {
           return `${shoppingCart?.ingredientsMap.get(token.id)}`
         } else {
