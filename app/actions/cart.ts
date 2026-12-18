@@ -6,7 +6,8 @@ import { Density, IngredientIdAndDensity, Transaction, UserIdAndSessionId } from
 import { db } from "../db/drizzle";
 import * as schemas from "@/app/db/schema.db";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { getUserSessionForCart } from "@/app/lib/utility/cart.server";
+import { deleteCartItem, getUserSessionForCart } from "@/app/lib/utility/cart.server";
+import { revalidatePath } from "next/cache";
 
 /*NOTE This will automatically type whatever is returned from the "queryCartEntries()" function. In this case, it will
 type { queriedCartItems, queriedCartItemModifiers } | null (queriedCartItemModifiers COULD be an empty [], but this is
@@ -234,4 +235,27 @@ export async function queryCartEntries() {
     return cartTransaction;
   }
   return null;
+}
+
+export async function deleteCartItemAction(cartItemId: number) {
+  const userAndSession = await getUserSessionForCart();
+  if (!userAndSession) {
+    throw new Error("USER_NOT_FOUND");
+  }
+
+  try {
+    const userIdAndSessionId = {
+      userId: userAndSession.user.id,
+      sessionId: userAndSession.session.id
+    };
+
+    const deleteCartTransaction = await db.transaction(async (tx) => {
+      deleteCartItem(userIdAndSessionId, cartItemId, tx)
+    });
+
+  } catch (error) {
+    return { error: "Could not delete cart_item. Please try again.", success: false }
+  }
+  revalidatePath("/cart");
+  return { success: true };
 }

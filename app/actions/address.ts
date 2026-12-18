@@ -137,4 +137,5 @@ export async function deleteAddress(addressId: string) {
     return { error: "Could not delete address. Please try again.", success: false };
   }
   revalidatePath("/checkout");
+  return { success: true };
 }
