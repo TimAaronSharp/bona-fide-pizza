@@ -581,7 +581,25 @@ export const CustomizedProductStateSchema = z.discriminatedUnion("category", [
   DrinksSchema
 ]);
 
+
 // #endregion
+
+export const ShoppingCartItemSchema = z.object({
+    cartItemId: z.number(),
+    qty: z.number(),
+    unitPrice: z.number(),
+    translatedSignature: z.string(),
+    productName: z.string(),
+    // ingredientsMap: z.map(z.number(), z.string()),
+    imgSrc: z.string(),
+    imgAlt: z.string(),
+    imgWidth: z.number(),
+    imgHeight: z.number(),
+    // modifierType: z.string(),
+    // modifierPrice: z.number()
+  });
+
+export type ShoppingCartItem = z.infer<typeof ShoppingCartItemSchema>;
 
 // #region Inferred local types
 
